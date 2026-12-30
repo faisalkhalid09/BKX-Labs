@@ -299,11 +299,8 @@ const BookingPage: React.FC = () => {
                     <button
                       key={index}
                       type="button"
-                      disabled={Boolean(slot.booked)}
                       className={`time-slot ${selectedSlot === slot ? 'active' : ''} ${slot.booked ? 'booked' : ''}`}
-                      onClick={() => {
-                        if (!slot.booked) setSelectedSlot(slot);
-                      }}
+                      onClick={() => setSelectedSlot(slot)}
                     >
                       <span>{slot.time_label}</span>
                       {slot.booked ? <span className="slot-booked-tag">Booked</span> : null}
@@ -317,7 +314,49 @@ const BookingPage: React.FC = () => {
 
             <section className={`booking-panel form-section ${selectedSlot ? 'visible' : ''}`}>
               <h3>3. Your Details</h3>
-              <form onSubmit={handleBooking} className="booking-form">
+              {(() => {
+                const isBooked = Boolean(selectedSlot?.booked);
+                let nextFree: { date: string; slot: Slot } | null = null;
+                if (isBooked && selectedSlot) {
+                  for (const date of availableDates) {
+                    const found = (slotsData[date] || []).find(
+                      (s) => !s.booked && new Date(s.start).getTime() > new Date(selectedSlot.start).getTime()
+                    );
+                    if (found) {
+                      nextFree = { date, slot: found };
+                      break;
+                    }
+                  }
+                }
+                const nextFreeLabel = nextFree
+                  ? `${new Date(nextFree.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} at ${nextFree.slot.time_label}`
+                  : null;
+
+                return (
+                  <div className="booking-form-wrapper">
+                    {isBooked ? (
+                      <div className="booked-overlay" role="status">
+                        <p className="booked-overlay-title">We are sorry, this slot is already booked.</p>
+                        <p className="booked-overlay-sub">
+                          {nextFreeLabel
+                            ? <>The next free slot is on <strong>{nextFreeLabel}</strong>.</>
+                            : 'No upcoming free slots are available right now.'}
+                        </p>
+                        {nextFree ? (
+                          <button
+                            type="button"
+                            className="booked-next-btn"
+                            onClick={() => {
+                              setSelectedDate(nextFree!.date);
+                              setSelectedSlot(nextFree!.slot);
+                            }}
+                          >
+                            Select Next Free Slot
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    <form onSubmit={handleBooking} className={`booking-form ${isBooked ? 'blurred' : ''}`}>
                 <div className="form-row">
                   <input
                     type="text"
@@ -413,11 +452,14 @@ const BookingPage: React.FC = () => {
                 {verificationMessage ? <p className="verify-message">{verificationMessage}</p> : null}
                 {verificationError ? <p className="verify-error">{verificationError}</p> : null}
 
-                <button type="submit" className="confirm-btn" disabled={submitting || !emailVerified}>
+                <button type="submit" className="confirm-btn" disabled={submitting || !emailVerified || Boolean(selectedSlot?.booked)}>
                   {submitting ? 'Confirming...' : 'Confirm Strategy Session'}
                 </button>
                 <p className="form-note">You will receive a Google Calendar invite with a Meet link after successful verification.</p>
               </form>
+                  </div>
+                );
+              })()}
             </section>
           </div>
         </div>
