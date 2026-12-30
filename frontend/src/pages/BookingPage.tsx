@@ -15,6 +15,20 @@ interface SlotsResponse {
   timezone: string;
 }
 
+const COMMON_TIMEZONES = [
+  { value: 'America/New_York', label: 'Eastern Time (US & Canada)' },
+  { value: 'America/Chicago', label: 'Central Time (US & Canada)' },
+  { value: 'America/Denver', label: 'Mountain Time (US & Canada)' },
+  { value: 'America/Los_Angeles', label: 'Pacific Time (US & Canada)' },
+  { value: 'Europe/London', label: 'London (GMT / BST)' },
+  { value: 'Europe/Berlin', label: 'Central Europe (CET / CEST)' },
+  { value: 'Asia/Dubai', label: 'Dubai (GST)' },
+  { value: 'Asia/Karachi', label: 'Pakistan (PKT)' },
+  { value: 'Asia/Singapore', label: 'Singapore (SGT)' },
+  { value: 'Australia/Sydney', label: 'Sydney (AEST / AEDT)' },
+  { value: 'UTC', label: 'UTC' },
+];
+
 const BookingPage: React.FC = () => {
   const navigate = useNavigate();
   const [slotsData, setSlotsData] = useState<Record<string, Slot[]>>({});
@@ -31,7 +45,8 @@ const BookingPage: React.FC = () => {
   const [codeVerifying, setCodeVerifying] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
-  const [timezone, setTimezone] = useState<string>('');
+  const [timezone, setTimezone] = useState<string>('Asia/Karachi');
+  const [detectedTimezone, setDetectedTimezone] = useState<string>('');
   const [turnstileToken, setTurnstileToken] = useState<string>('');
   const [turnstileKey, setTurnstileKey] = useState(0);
   const [formData, setFormData] = useState({
@@ -43,13 +58,24 @@ const BookingPage: React.FC = () => {
   });
 
   useEffect(() => {
-    fetchSlots();
+    let initialTz = 'Asia/Karachi';
+    try {
+      const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (localTz) {
+        setDetectedTimezone(localTz);
+        initialTz = localTz;
+      }
+    } catch {
+      // Fallback to Asia/Karachi
+    }
+    setTimezone(initialTz);
+    fetchSlots(initialTz);
   }, []);
 
-  const fetchSlots = async () => {
+  const fetchSlots = async (tz = timezone) => {
     setSlotsError('');
     try {
-      const response = await fetch('/api/booking/slots');
+      const response = await fetch(`/api/booking/slots?timezone=${encodeURIComponent(tz || 'Asia/Karachi')}`);
       const result = await response.json().catch(() => ({} as any));
 
       if (!response.ok) {
@@ -292,7 +318,31 @@ const BookingPage: React.FC = () => {
             </section>
 
             <section className="booking-panel time-selector">
-              <h3>2. Select a Time Slot</h3>
+              <div className="time-selector-header">
+                <h3>2. Select a Time Slot</h3>
+                <div className="timezone-picker">
+                  <label htmlFor="booking-timezone">Timezone</label>
+                  <select
+                    id="booking-timezone"
+                    value={timezone}
+                    onChange={(e) => {
+                      const nextTz = e.target.value;
+                      setTimezone(nextTz);
+                      setSelectedSlot(null);
+                      fetchSlots(nextTz);
+                    }}
+                  >
+                    {detectedTimezone && !COMMON_TIMEZONES.some((t) => t.value === detectedTimezone) ? (
+                      <option value={detectedTimezone}>{detectedTimezone} (Local)</option>
+                    ) : null}
+                    {COMMON_TIMEZONES.map((tz) => (
+                      <option key={tz.value} value={tz.value}>
+                        {tz.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
               {selectedDate && slotsData[selectedDate] ? (
                 <div className="time-grid">
                   {slotsData[selectedDate].map((slot, index) => (

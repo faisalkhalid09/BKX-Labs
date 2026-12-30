@@ -110,8 +110,9 @@ class BookingSlotService
         $daysAhead = $config['days_ahead'];
         $skipWeekends = $config['skip_weekends'];
 
-        $rangeStart = Carbon::now($this->appTimezone())->startOfDay();
-        $rangeEnd = Carbon::now($this->appTimezone())->addDays($daysAhead)->endOfDay();
+        $appTz = $this->appTimezone();
+        $rangeStart = Carbon::now($appTz)->startOfDay();
+        $rangeEnd = Carbon::now($appTz)->addDays($daysAhead)->endOfDay();
 
         $leadBookedSet = [];
         $leads = Lead::whereBetween('meeting_time', [$rangeStart, $rangeEnd])->get(['meeting_time']);
@@ -122,10 +123,10 @@ class BookingSlotService
         }
 
         $slotsByDay = [];
-        $cutoff = Carbon::now($timezone)->addHour();
+        $cutoff = Carbon::now($appTz)->addHour();
 
         for ($i = 0; $i < $daysAhead; $i++) {
-            $day = Carbon::now($timezone)->addDays($i);
+            $day = Carbon::now($appTz)->addDays($i);
             if ($skipWeekends && $day->isWeekend()) {
                 continue;
             }
@@ -155,10 +156,13 @@ class BookingSlotService
                     }
                 }
 
-                $slotsByDay[$day->format('Y-m-d')][] = [
-                    'start' => $slotStart->toIso8601String(),
-                    'end' => $slotEnd->toIso8601String(),
-                    'time_label' => $slotStart->format('h:i A'),
+                $displayStart = $slotStart->copy()->setTimezone($timezone);
+                $displayEnd = $slotEnd->copy()->setTimezone($timezone);
+
+                $slotsByDay[$displayStart->format('Y-m-d')][] = [
+                    'start' => $displayStart->toIso8601String(),
+                    'end' => $displayEnd->toIso8601String(),
+                    'time_label' => $displayStart->format('h:i A'),
                     'slot_key' => $key,
                     'booked' => $isManuallyOff || $isLeadBooked || $isGoogleBusy,
                     'manually_off' => $isManuallyOff,

@@ -204,6 +204,61 @@
   font-size: 0.84rem;
 }
 
+#bkx-booking-portal .time-selector-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+#bkx-booking-portal .time-selector-header h3 {
+  margin-bottom: 0;
+}
+
+#bkx-booking-portal .timezone-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#bkx-booking-portal .timezone-picker label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-gray);
+}
+
+#bkx-booking-portal .timezone-picker select {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(30, 58, 138, 0.22);
+  background: #f8faff;
+  color: var(--text-dark);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  animation: bkxTimezoneHint 1.3s ease-in-out 0.4s 3;
+}
+
+#bkx-booking-portal .timezone-picker select:focus {
+  outline: none;
+  border-color: #1e3a8a;
+}
+
+@keyframes bkxTimezoneHint {
+  0%, 100% {
+    border-color: rgba(30, 58, 138, 0.22);
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0);
+  }
+  50% {
+    border-color: #1e3a8a;
+    box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.14);
+  }
+}
+
 #bkx-booking-portal .time-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));

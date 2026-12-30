@@ -257,6 +257,9 @@ class BookingController extends Controller
     {
         try {
             $timezone = $request->query('timezone', 'Asia/Karachi');
+            if (!in_array($timezone, \DateTimeZone::listIdentifiers(), true)) {
+                $timezone = 'Asia/Karachi';
+            }
             $config = $slotService->getScheduleConfig();
             $daysAhead = $config['days_ahead'];
 
