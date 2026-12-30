@@ -152,7 +152,7 @@ const BookingPage: React.FC = () => {
     try {
       const response = await fetch('/api/booking/email/send-code', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ 
           email: formData.email,
@@ -160,10 +160,13 @@ const BookingPage: React.FC = () => {
         }),
       });
 
-      const result: { status?: string; message?: string } = await response.json();
+      const result: { status?: string; message?: string } = await response.json().catch(() => ({}));
 
       if (!response.ok || result.status !== 'success') {
-        setVerificationError(result.message || 'Could not send code. Try again.');
+        const fallback = response.status === 429
+          ? 'Too many requests. Please wait a few minutes before trying again.'
+          : `Could not send code (HTTP ${response.status}). Try again.`;
+        setVerificationError(result.message || fallback);
         return;
       }
 
@@ -192,15 +195,18 @@ const BookingPage: React.FC = () => {
     try {
       const response = await fetch('/api/booking/email/verify-code', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ email: formData.email, code: verificationCode }),
       });
 
-      const result: { status?: string; message?: string } = await response.json();
+      const result: { status?: string; message?: string } = await response.json().catch(() => ({}));
 
       if (!response.ok || result.status !== 'success') {
-        setVerificationError(result.message || 'Invalid code. Please try again.');
+        const fallback = response.status === 429
+          ? 'Too many attempts. Please wait a few minutes before trying again.'
+          : `Invalid code (HTTP ${response.status}). Please try again.`;
+        setVerificationError(result.message || fallback);
         return;
       }
 
