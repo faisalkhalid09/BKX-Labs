@@ -55,6 +55,10 @@ return [
         'disable_ssl_verify' => env('SAFEPAY_DISABLE_SSL_VERIFY', false),
     ],
 
+    'turnstile' => [
+        'secret' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
     ],

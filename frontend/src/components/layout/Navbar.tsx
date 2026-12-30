@@ -9,13 +9,14 @@ const Navbar = () => {
     const [isScrolled, setIsScrolled] = useState(false);
     const [isContactMenuOpen, setIsContactMenuOpen] = useState(false);
     const [isLogoHovered, setIsLogoHovered] = useState(false);
-    const [isMobileState, setIsMobileState] = useState(typeof window !== 'undefined' ? window.innerWidth <= 768 : false);
+    const [isMobileState, setIsMobileState] = useState(false);
     const contactMenuRef = useRef<HTMLLIElement | null>(null);
     const closeTimerRef = useRef<number | null>(null);
     const location = useLocation();
 
     useEffect(() => {
         const handleResize = () => setIsMobileState(window.innerWidth <= 768);
+        handleResize();
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
     }, []);

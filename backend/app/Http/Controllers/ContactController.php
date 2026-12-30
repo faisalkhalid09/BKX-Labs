@@ -36,7 +36,7 @@ class ContactController extends Controller
 
         // Verify Cloudflare Turnstile CAPTCHA
         $turnstileResponse = Http::asForm()->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
-            'secret' => env('TURNSTILE_SECRET_KEY'),
+            'secret' => config('services.turnstile.secret'),
             'response' => $request->cf_turnstile_token,
             'remoteip' => $request->ip()
         ]);

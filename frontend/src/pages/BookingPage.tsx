@@ -32,6 +32,7 @@ const BookingPage: React.FC = () => {
   const [codeSent, setCodeSent] = useState(false);
   const [timezone, setTimezone] = useState<string>('');
   const [turnstileToken, setTurnstileToken] = useState<string>('');
+  const [turnstileKey, setTurnstileKey] = useState(0);
   const [formData, setFormData] = useState({
     first_name: '',
     last_name: '',
@@ -145,6 +146,9 @@ const BookingPage: React.FC = () => {
       setVerificationError('Network error while sending code. Please try again.');
     } finally {
       setCodeSending(false);
+      // Turnstile tokens are single-use: remount the widget for a fresh token
+      setTurnstileToken('');
+      setTurnstileKey((k) => k + 1);
     }
   };
 
@@ -345,6 +349,7 @@ const BookingPage: React.FC = () => {
                     <div className="email-verify-top">
                       <p>Verify your email before booking.</p>
                       <TurnstileWidget 
+                        key={turnstileKey}
                         onSuccess={(token) => setTurnstileToken(token)}
                         onExpire={() => setTurnstileToken('')}
                         onError={() => setTurnstileToken('')}
