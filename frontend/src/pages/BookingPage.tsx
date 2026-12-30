@@ -45,6 +45,7 @@ const BookingPage: React.FC = () => {
   const [codeVerifying, setCodeVerifying] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [timezone, setTimezone] = useState<string>('Asia/Karachi');
   const [detectedTimezone, setDetectedTimezone] = useState<string>('');
   const [turnstileToken, setTurnstileToken] = useState<string>('');
@@ -71,6 +72,12 @@ const BookingPage: React.FC = () => {
     setTimezone(initialTz);
     fetchSlots(initialTz);
   }, []);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setTimeout(() => setResendCooldown((c) => c - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendCooldown]);
 
   const fetchSlots = async (tz = timezone) => {
     setSlotsError('');
@@ -171,6 +178,7 @@ const BookingPage: React.FC = () => {
       }
 
       setCodeSent(true);
+      setResendCooldown(60);
       setVerificationMessage('Verification code sent. Please check your inbox.');
     } catch {
       setVerificationError('Network error while sending code. Please try again.');
@@ -439,6 +447,7 @@ const BookingPage: React.FC = () => {
                     setFormData({ ...formData, email });
                     setEmailVerified(false);
                     setCodeSent(false);
+                    setResendCooldown(0);
                     setVerificationCode('');
                     setVerificationError('');
                     setVerificationMessage('');
@@ -449,20 +458,38 @@ const BookingPage: React.FC = () => {
                   <div className="email-verify-card">
                     <div className="email-verify-top">
                       <p>Verify your email before booking.</p>
-                      <TurnstileWidget 
-                        key={turnstileKey}
-                        onSuccess={(token) => setTurnstileToken(token)}
-                        onExpire={() => setTurnstileToken('')}
-                        onError={() => setTurnstileToken('')}
-                      />
-                      <button
-                        type="button"
-                        className="inline-verify-btn"
-                        onClick={sendVerificationCode}
-                        disabled={codeSending || !turnstileToken}
-                      >
-                        {codeSending ? 'Sending...' : 'Send Code'}
-                      </button>
+                      {!codeSent || resendCooldown === 0 ? (
+                        <TurnstileWidget 
+                          key={turnstileKey}
+                          onSuccess={(token) => setTurnstileToken(token)}
+                          onExpire={() => setTurnstileToken('')}
+                          onError={() => setTurnstileToken('')}
+                        />
+                      ) : null}
+                      {!codeSent ? (
+                        <button
+                          type="button"
+                          className="inline-verify-btn"
+                          onClick={sendVerificationCode}
+                          disabled={codeSending || !turnstileToken}
+                        >
+                          {codeSending ? 'Sending...' : 'Send Code'}
+                        </button>
+                      ) : resendCooldown > 0 ? (
+                        <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>
+                          Resend in {resendCooldown}s
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="inline-verify-btn"
+                          style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                          onClick={sendVerificationCode}
+                          disabled={codeSending || !turnstileToken}
+                        >
+                          {codeSending ? 'Sending...' : 'Resend Code'}
+                        </button>
+                      )}
                     </div>
 
                     {codeSent ? (
