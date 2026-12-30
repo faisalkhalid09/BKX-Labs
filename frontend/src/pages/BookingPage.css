@@ -234,6 +234,33 @@
   border-color: transparent;
 }
 
+#bkx-booking-portal .time-slot.booked {
+  background: #f1f5f9;
+  color: #64748b;
+  border-color: rgba(148, 163, 184, 0.35);
+  cursor: not-allowed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+#bkx-booking-portal .time-slot.booked:hover {
+  background: #f1f5f9;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+#bkx-booking-portal .slot-booked-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #b91c1c;
+  background: #fee2e2;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
 #bkx-booking-portal .form-section {
   display: none;
 }

@@ -6,6 +6,7 @@ use App\Mail\BookingEmailVerificationCode;
 use App\Models\BookingEmailVerification;
 use App\Models\Lead;
 use App\Models\Setting;
+use App\Services\BookingSlotService;
 use Carbon\Carbon;
 use Google\Client;
 use Google\Service\Calendar;
@@ -252,13 +253,16 @@ class BookingController extends Controller
         return $client;
     }
 
-    public function getAvailableSlots(Request $request)
+    public function getAvailableSlots(Request $request, BookingSlotService $slotService)
     {
         try {
             $timezone = $request->query('timezone', 'Asia/Karachi');
-            $busyTimes = Cache::remember('google_slots', 300, function () use ($timezone) {
+            $config = $slotService->getScheduleConfig();
+            $daysAhead = $config['days_ahead'];
+
+            $busyTimes = Cache::remember('google_slots', 300, function () use ($timezone, $daysAhead) {
                 $startDate = Carbon::now($timezone)->startOfDay();
-                $endDate = Carbon::now($timezone)->addDays(7)->endOfDay();
+                $endDate = Carbon::now($timezone)->addDays($daysAhead)->endOfDay();
 
                 $client = $this->getGoogleClient();
                 $service = new Calendar($client);
@@ -276,57 +280,7 @@ class BookingController extends Controller
                 return $query->getCalendars()[config('services.google.calendar_id', 'primary')]->getBusy();
             });
 
-            $availableSlots = [];
-            
-            // Define working hours (10:00 AM to 7:30 PM PKT)
-            $startHour = 10;
-            $startMinute = 0;
-            $endHour = 19;
-            $endMinute = 30;
-            $duration = 15; // minutes
-            $buffer = 60;   // minutes
-
-            for ($i = 0; $i < 7; $i++) {
-                $day = Carbon::now($timezone)->addDays($i);
-                
-                // Skip weekends
-                if ($day->isWeekend()) continue;
-
-                $slotStart = $day->copy()->setTime($startHour, $startMinute);
-                $dayEnd = $day->copy()->setTime($endHour, $endMinute);
-
-                while ($slotStart->copy()->addMinutes($duration)->lte($dayEnd)) {
-                    $slotEnd = $slotStart->copy()->addMinutes($duration);
-                    
-                    // Do not show past slots (give 1 hour lead time)
-                    if ($slotStart->lte(Carbon::now($timezone)->addHour())) {
-                        $slotStart->addMinutes($duration + $buffer);
-                        continue;
-                    }
-
-                    $isBusy = false;
-                    foreach ($busyTimes as $busy) {
-                        $busyStart = Carbon::parse($busy->getStart());
-                        $busyEnd = Carbon::parse($busy->getEnd());
-
-                        // Check for overlap
-                        if ($slotStart->lt($busyEnd) && $slotEnd->gt($busyStart)) {
-                            $isBusy = true;
-                            break;
-                        }
-                    }
-
-                    if (!$isBusy) {
-                        $availableSlots[$day->format('Y-m-d')][] = [
-                            'start' => $slotStart->toIso8601String(),
-                            'end' => $slotEnd->toIso8601String(),
-                            'time_label' => $slotStart->format('h:i A'),
-                        ];
-                    }
-
-                    $slotStart->addMinutes($duration + $buffer); 
-                }
-            }
+            $availableSlots = $slotService->buildSlots($timezone, $busyTimes, false);
 
             return response()->json([
                 'slots' => $availableSlots,
@@ -348,7 +302,7 @@ class BookingController extends Controller
         }
     }
 
-    public function createBooking(Request $request)
+    public function createBooking(Request $request, BookingSlotService $slotService)
     {
         try {
             $request->validate([
@@ -384,11 +338,19 @@ class BookingController extends Controller
                 ], 403);
             }
 
+            $startTime = Carbon::parse($request->start_time);
+
+            if ($slotService->isSlotUnavailable($startTime)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'This time slot is already booked. Please select another time.',
+                ], 422);
+            }
+
             $client = $this->getGoogleClient();
             $service = new Calendar($client);
 
-            $startTime = Carbon::parse($request->start_time);
-            $endTime = $startTime->copy()->addMinutes(15);
+            $endTime = $startTime->copy()->addMinutes($slotService->getScheduleConfig()['duration']);
 
             $event = new Event([
                 'summary' => 'Strategy Call: ' . $request->first_name . ' ' . $request->last_name,
@@ -432,6 +394,8 @@ class BookingController extends Controller
                     'success_cookie_hash' => hash('sha256', $successCookie),
                     'success_access_expires_at' => now()->addMinutes(45),
                 ]);
+
+                Cache::forget('google_slots');
 
                 try {
                     Mail::to($lead->email)

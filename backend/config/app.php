@@ -118,6 +118,8 @@ return [
     |
     */
 
+    'admin_path' => env('ADMIN_PATH', 'bkx-ctrl-9x4m7q'),
+
     'maintenance' => [
         'driver' => env('APP_MAINTENANCE_DRIVER', 'file'),
         'store' => env('APP_MAINTENANCE_STORE', 'database'),

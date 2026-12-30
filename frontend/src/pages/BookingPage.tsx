@@ -7,6 +7,7 @@ interface Slot {
   start: string;
   end: string;
   time_label: string;
+  booked?: boolean;
 }
 
 interface SlotsResponse {
@@ -297,10 +298,15 @@ const BookingPage: React.FC = () => {
                   {slotsData[selectedDate].map((slot, index) => (
                     <button
                       key={index}
-                      className={`time-slot ${selectedSlot === slot ? 'active' : ''}`}
-                      onClick={() => setSelectedSlot(slot)}
+                      type="button"
+                      disabled={Boolean(slot.booked)}
+                      className={`time-slot ${selectedSlot === slot ? 'active' : ''} ${slot.booked ? 'booked' : ''}`}
+                      onClick={() => {
+                        if (!slot.booked) setSelectedSlot(slot);
+                      }}
                     >
-                      {slot.time_label}
+                      <span>{slot.time_label}</span>
+                      {slot.booked ? <span className="slot-booked-tag">Booked</span> : null}
                     </button>
                   ))}
                 </div>
