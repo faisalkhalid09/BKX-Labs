@@ -174,6 +174,6 @@ class BookingSlotService
 
     private function appTimezone(): string
     {
-        return config('app.timezone', 'Asia/Karachi');
+        return 'Asia/Karachi';
     }
 }

@@ -87,7 +87,6 @@ class BookingAvailability extends Page
 
     private function refreshSlots(BookingSlotService $slotService): void
     {
-        $tz = config('app.timezone', 'Asia/Karachi');
-        $this->slotsByDay = $slotService->buildSlots($tz, [], true);
+        $this->slotsByDay = $slotService->buildSlots('Asia/Karachi', [], true);
     }
 }
